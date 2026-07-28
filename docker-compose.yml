@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: policylens-api:latest
+    container_name: policylens-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # ── Required ──────────────────────────────────────────
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - CHROMADB_PATH=/app/data/chroma_db
+      - CHROMA_COLLECTION_NAME=${CHROMA_COLLECTION_NAME:-policy_collection}
+      # ── Optional (override as needed) ─────────────────────
+      - LLM_MODEL=${LLM_MODEL:-llama-3.3-70b-versatile}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.1}
+      - LLM_MAX_TOKENS=${LLM_MAX_TOKENS:-1024}
+      - CHUNK_SIZE=${CHUNK_SIZE:-500}
+      - CHUNK_OVERLAP=${CHUNK_OVERLAP:-50}
+      - TOP_K=${TOP_K:-5}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      # ── Backend ───────────────────────────────────────────
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - DATABASE_URL=sqlite:////app/data/policylens.db
+    volumes:
+      # Persistent data: ChromaDB, SQLite, uploaded PDFs
+      - policylens_data:/app/data
+      - policylens_uploads:/app/backend/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s   # give the AI system time to load
+
+volumes:
+  policylens_data:
+  policylens_uploads:
