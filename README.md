@@ -1,557 +1,256 @@
-# 🤖 PolicyLens AI – Agent Documentation
+# 🤖 PolicyGuard AI - Multi-Agent Architecture
 
-## Overview
-
-PolicyLens AI is powered by a **Multi-Agent Architecture** where each AI agent is responsible for a specialized insurance-related task. Instead of using one large prompt for every question, the system intelligently routes requests to the most appropriate agent, allowing accurate, modular, and scalable responses.
-
-The **Orchestrator Agent** acts as the brain of the system, coordinating all specialist agents and managing workflow execution.
+PolicyGuard AI follows a **Multi-Agent AI Architecture**, where each agent is responsible for a specialized insurance task. An **Orchestrator Agent** coordinates all specialist agents to deliver accurate, context-aware, and comprehensive responses throughout the insurance lifecycle.
 
 ---
 
-# Agent Architecture
+# 🧠 Agents Overview
 
-```
-                        User Query
-                             │
-                             ▼
-                  ┌────────────────────┐
-                  │ Orchestrator Agent │
-                  └─────────┬──────────┘
-                            │
-        ┌───────────────────┼────────────────────┐
-        │                   │                    │
-        ▼                   ▼                    ▼
-Policy Explanation   Coverage Analysis   Claim Eligibility
-        │                   │                    │
-        └──────────────┬────┴──────────────┐
-                       ▼                   ▼
-          Document Verification    Risk Assessment
-                       │
-                       ▼
-               Claim Guidance
-                       │
-                       ▼
-                 Final Response
-```
+| Agent | Responsibility |
+|--------|----------------|
+| 🎯 Orchestrator Agent | Coordinates all specialist agents and manages workflow |
+| 📖 Policy Explanation Agent | Explains insurance policies in simple language |
+| 🛡️ Coverage Analysis Agent | Determines policy coverage and exclusions |
+| ✅ Claim Eligibility Agent | Checks whether a claim satisfies policy conditions |
+| 📋 Claim Guidance Agent | Guides users through the claim filing process |
+| 📑 Document Verification Agent | Verifies uploaded claim documents |
+| ⚠️ Risk Assessment Agent | Identifies risks affecting claim approval |
+| 📂 Policy Tracker Agent | Extracts and manages policy information |
+| 📈 Claim Tracking Agent | Tracks claim progress and current status |
+| ❌ Claim Rejection Analysis Agent | Explains rejection reasons and appeal options |
+| ⚖️ Legal Notice Agent | Summarizes legal notices and court documents |
+| 🔔 Reminder Agent | Sends reminders for policy and claim deadlines |
 
 ---
 
-# Core Agent
+# 🎯 1. Orchestrator Agent
 
-## 1. Orchestrator Agent
+## Purpose
+Acts as the central coordinator of the entire system.
 
-**File**
-```
-agents/orchestrator.py
-```
+## Responsibilities
 
-### Purpose
-
-The Orchestrator Agent is the central controller of PolicyLens AI. It receives every user query, retrieves policy context through the RAG pipeline, determines user intent, selects the required specialist agents, manages execution order, maintains conversation memory, updates shared state, and returns the final response.
-
-### Responsibilities
-
-- Receives all user requests
-- Performs intent classification
-- Retrieves relevant policy clauses
-- Builds execution plan
-- Calls specialist agents
-- Chains multiple agents together
-- Collects outputs
-- Maintains conversation memory
-- Updates shared state
-- Handles failures gracefully
-
-### Example
-
-**User Query**
-
-> My car was damaged in a flood. Can I claim insurance?
-
-Execution:
-
-```
-Orchestrator
-      │
-      ├── Coverage Analysis
-      ├── Claim Eligibility
-      ├── Document Verification
-      ├── Risk Assessment
-      └── Claim Guidance
-```
+- Classifies user intent
+- Retrieves relevant policy information
+- Determines execution flow
+- Invokes appropriate specialist agents
+- Combines outputs from multiple agents
+- Generates a unified context-aware response
 
 ---
 
-# Specialist Agents
+# 📖 2. Policy Explanation Agent
+
+## Purpose
+
+Simplifies complex insurance policies into easy-to-understand language.
+
+## Responsibilities
+
+- Explain policy clauses
+- Define insurance terminology
+- Summarize policy sections
+- Support English and Tamil responses
+- Preserve the original meaning of policy documents
 
 ---
 
-## 2. Policy Explanation Agent
+# 🛡️ 3. Coverage Analysis Agent
 
-**File**
+## Purpose
 
-```
-agents/policy_explanation.py
-```
+Determines whether an incident or expense is covered under the uploaded insurance policy.
 
-### Purpose
+## Responsibilities
 
-Explains difficult insurance terminology and policy clauses in simple language.
-
-### Responsibilities
-
-- Simplify legal terminology
-- Explain policy conditions
-- Explain deductibles
-- Explain premiums
-- Explain exclusions
-- Generate easy-to-understand summaries
-
-### Input
-
-- User question
-- Retrieved policy clauses
-- Conversation context
-
-### Output
-
-```
-Summary
-
-Detailed Explanation
-
-Important Notes
-```
-
-### Example Questions
-
-- What is deductible?
-- Explain co-payment.
-- What does waiting period mean?
-
----
-
-## 3. Coverage Analysis Agent
-
-**File**
-
-```
-agents/coverage_analysis.py
-```
-
-### Purpose
-
-Determines whether a policy covers a specific incident.
-
-### Responsibilities
-
-- Analyze coverage clauses
+- Analyze policy coverage
 - Identify exclusions
-- Compare user incident with policy
-- Explain coverage limitations
-- Provide clear coverage decision
-
-### Output
-
-```
-Coverage Status
-
-Covered
-
-Partially Covered
-
-Not Covered
-
-Reason
-
-Supporting Policy Clause
-```
-
-### Example Questions
-
-- Is flood damage covered?
-- Does insurance cover theft?
-- Is engine damage included?
+- Highlight limitations
+- Explain applicable policy conditions
+- Compare user scenarios with policy clauses
 
 ---
 
-## 4. Claim Eligibility Agent
+# ✅ 4. Claim Eligibility Agent
 
-**File**
+## Purpose
 
-```
-agents/claim_eligibility.py
-```
+Evaluates whether the reported incident satisfies policy conditions for claim approval.
 
-### Purpose
+## Responsibilities
 
-Determines whether the user can successfully file a claim based on the policy.
-
-### Responsibilities
-
-- Evaluate claim eligibility
-- Analyze policy conditions
-- Check exclusions
-- Verify claim requirements
-- Explain reasoning
-
-### Output
-
-```
-Eligible
-
-Possibly Eligible
-
-Not Eligible
-
-Reason
-
-Conditions
-```
-
-### Example Questions
-
-- Can I file a claim?
-- Is my accident eligible?
-- Can I claim after natural disaster?
+- Validate claim eligibility
+- Check policy conditions
+- Verify waiting periods
+- Analyze coverage requirements
+- Estimate approval likelihood
 
 ---
 
-## 5. Claim Guidance Agent
+# 📋 5. Claim Guidance Agent
 
-**File**
+## Purpose
 
-```
-agents/claim_guidance.py
-```
+Provides complete assistance throughout the claim filing process.
 
-### Purpose
+## Responsibilities
 
-Provides step-by-step claim filing guidance.
-
-### Responsibilities
-
-- Explain claim process
-- Recommend next actions
+- Explain claim filing procedure
 - List required documents
-- Explain timelines
-- Suggest best practices
-- Add legal disclaimers
-
-### Output
-
-```
-Step 1
-
-Step 2
-
-Step 3
-
-Documents Required
-
-Important Notes
-```
-
-### Example Questions
-
-- How do I file a claim?
-- What should I do after an accident?
-- How long does claim processing take?
+- Recommend next actions
+- Guide users step-by-step
+- Reduce claim filing mistakes
 
 ---
 
-## 6. Document Verification Agent
+# 📑 6. Document Verification Agent
 
-**File**
+## Purpose
 
-```
-agents/document_verification.py
-```
+Ensures all required documents have been submitted correctly.
 
-### Purpose
-
-Checks whether all required claim documents are available.
-
-### Responsibilities
+## Responsibilities
 
 - Verify uploaded documents
-- Detect missing documents
-- Detect duplicate files
-- Validate completeness
-- Generate verification report
-- Update shared state
-
-### Output
-
-```
-Verified Documents
-
-Missing Documents
-
-Invalid Documents
-
-Recommendation
-```
-
-### Example Questions
-
-- Are my documents complete?
-- What documents are missing?
-- Can I submit these files?
+- Detect missing files
+- Detect duplicate documents
+- Validate document completeness
+- Suggest additional required documents
 
 ---
 
-## 7. Risk Assessment Agent
+# ⚠️ 7. Risk Assessment Agent
 
-**File**
+## Purpose
 
-```
-agents/risk_assessment.py
-```
+Identifies risks that could impact claim approval.
 
-### Purpose
+## Responsibilities
 
-Analyzes potential risks that may delay or reject an insurance claim.
-
-### Responsibilities
-
-- Evaluate claim risk
-- Detect missing evidence
-- Detect policy conflicts
-- Assess claim complexity
-- Recommend mitigation strategies
-
-### Output
-
-```
-Risk Level
-
-Low
-
-Medium
-
-High
-
-Reasons
-
-Recommendations
-```
-
-### Example Questions
-
-- Is my claim risky?
-- Could my claim be rejected?
-- What should I improve before filing?
+- Detect claim risks
+- Identify missing information
+- Predict rejection possibilities
+- Recommend corrective actions
+- Improve claim success rate
 
 ---
 
-# Agent Communication
+# 📂 8. Policy Tracker Agent
 
-All agents communicate using the **Communication Bus**.
+## Purpose
 
-**Files**
+Extracts and organizes important policy information.
 
-```
-communication/message.py
-communication/communication_bus.py
-```
+## Responsibilities
 
-### Responsibilities
-
-- Message routing
-- Agent registration
-- Request handling
-- Response delivery
-- Error propagation
-- Message history
-
-Message Types include:
-
-- REQUEST
-- RESPONSE
-- QUERY
-- STATUS_UPDATE
-- NOTIFICATION
-- ERROR
+- Extract policy number
+- Store insurer information
+- Track premium amount
+- Monitor coverage amount
+- Track policy expiry date
 
 ---
 
-# Agent Memory
+# 📈 9. Claim Tracking Agent
 
-Agents maintain conversation continuity using:
+## Purpose
 
-```
-memory/
-```
+Tracks insurance claims from submission to settlement.
 
-Components
+## Responsibilities
 
-- Memory Manager
-- Conversation State
-
-Stored Information
-
-- Previous questions
-- Previous answers
-- Incident details
-- User intent
-- Workflow history
-
-This enables follow-up conversations without repeating context.
+- Monitor claim status
+- Display claim timeline
+- Track pending actions
+- Notify claim progress
+- Maintain claim history
 
 ---
 
-# Shared State
+# ❌ 10. Claim Rejection Analysis Agent
 
-Shared state enables collaboration between multiple agents.
+## Purpose
 
-**Files**
+Analyzes claim rejection letters and recommends possible appeal options.
 
-```
-state/shared_state.py
-state/state_manager.py
-```
+## Responsibilities
 
-Shared information includes:
-
-- Retrieved policy clauses
-- Coverage analysis
-- Claim eligibility result
-- Verified documents
-- Risk assessment
-- Final recommendations
-
-Every agent can read or update the shared state.
+- Explain rejection reasons
+- Identify referenced policy clauses
+- Summarize rejection letters
+- Suggest appeal options
+- Recommend corrective actions
 
 ---
 
-# Agent Execution Flow
+# ⚖️ 11. Legal Notice Agent
 
-## Simple Query
+## Purpose
 
-```
-User
+Summarizes legal notices and court-related insurance documents.
 
-↓
+## Responsibilities
 
-Orchestrator
+- Summarize legal notices
+- Highlight important dates
+- Identify required actions
+- Explain legal terminology
+- Track legal deadlines
 
-↓
+---
 
-Policy Explanation
+# 🔔 12. Reminder Agent
 
-↓
+## Purpose
 
-Response
+Proactively reminds users about important insurance events.
+
+## Responsibilities
+
+- Premium payment reminders
+- Policy renewal reminders
+- Claim submission reminders
+- Appeal deadline reminders
+- Survey schedule notifications
+
+---
+
+# 🔄 Agent Workflow
+
+```text
+                 User Query
+                      │
+                      ▼
+             Orchestrator Agent
+                      │
+      ┌───────────────┼────────────────┐
+      ▼               ▼                ▼
+Policy Agent    Coverage Agent   Eligibility Agent
+      │               │                │
+      ├───────────────┼────────────────┤
+      ▼               ▼                ▼
+Document Agent  Risk Agent   Guidance Agent
+      │               │                │
+      ├───────────────┼────────────────┤
+      ▼               ▼                ▼
+Policy Tracker  Claim Tracker Reminder Agent
+                      │
+                      ▼
+       Claim Rejection & Legal Agent
+                      │
+                      ▼
+          Final AI Response to User
 ```
 
 ---
 
-## Coverage Query
+# 🚀 Advantages of Multi-Agent Architecture
 
-```
-User
-
-↓
-
-Orchestrator
-
-↓
-
-Coverage Analysis
-
-↓
-
-Response
-```
-
----
-
-## Complex Claim Query
-
-```
-User
-
-↓
-
-Orchestrator
-
-↓
-
-Coverage Analysis
-
-↓
-
-Claim Eligibility
-
-↓
-
-Document Verification
-
-↓
-
-Risk Assessment
-
-↓
-
-Claim Guidance
-
-↓
-
-Final Response
-```
-
----
-
-# Agent Collaboration Example
-
-### User
-
-> My bike was stolen yesterday. Can I claim insurance?
-
-### Execution Sequence
-
-1. Orchestrator receives query.
-2. RAG retrieves theft-related policy clauses.
-3. Coverage Analysis checks theft coverage.
-4. Claim Eligibility determines if the incident qualifies.
-5. Document Verification checks FIR, RC, Insurance Policy, ID Proof, etc.
-6. Risk Assessment evaluates claim risks.
-7. Claim Guidance generates filing instructions.
-8. Orchestrator combines all outputs into a final response.
-
----
-
-# Agent Advantages
-
-- Modular architecture
-- Specialized AI expertise
-- Easy maintenance
-- Independent agent development
-- Better response accuracy
-- Supports complex workflows
-- Conversation memory
-- Shared knowledge across agents
-- Fault-tolerant execution
-- Scalable design for future agents
-
----
-
-# Future Agent Extensions
-
-The architecture allows adding additional specialist agents without modifying existing ones, such as:
-
-- Fraud Detection Agent
-- Premium Calculator Agent
-- Renewal Reminder Agent
-- OCR Document Extraction Agent
-- Policy Comparison Agent
-- Legal Compliance Agent
-- Customer Support Agent
-- Multilingual Translation Agent
-
----
-
-# Summary
-
-PolicyLens AI follows a modular multi-agent architecture where the **Orchestrator Agent** coordinates seven specialized AI agents to deliver accurate, policy-grounded insurance assistance. Each agent focuses on a distinct responsibility—policy explanation, coverage analysis, claim eligibility, document verification, risk assessment, or claim guidance—while leveraging shared state, conversation memory, and RAG-based document retrieval. This collaborative design ensures reliable, scalable, and context-aware support for users throughout the insurance claim lifecycle.
+- Modular and scalable design
+- Specialized AI agents for each task
+- Improved response accuracy
+- Easier maintenance and testing
+- Better context-aware decision making
+- Supports future agent expansion
+- Efficient orchestration of complex insurance workflows
+- Enhanced user experience through task-specific intelligence
