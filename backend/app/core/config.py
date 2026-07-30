@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # ── Application ──────────────────────────────────────────
-    app_name: str = "PolicyLens AI"
+    app_name: str = "PolicyGuard AI"
     app_version: str = "1.0.0"
     debug: bool = False
 

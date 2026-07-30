@@ -1,6 +1,11 @@
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, TYPE_CHECKING
 from datetime import datetime
+
+if TYPE_CHECKING:
+    from models.policy_metadata import PolicyMetadata
+    from tracking.claim_tracker import ClaimTracker
+    from tracking.reminders import ReminderService
 
 
 @dataclass
@@ -25,6 +30,25 @@ class SharedState:
 
     # Language preference (en or ta)
     language: str = "en"
+
+    # ── Feature extensions ────────────────────────────────────────────────────
+
+    # Policy metadata extracted during ingestion (PolicyMetadata dataclass)
+    extracted_policy_metadata: Optional[Any] = None
+
+    # Claim tracker service instance (ClaimTracker)
+    claim_tracker: Optional[Any] = None
+
+    # Reminder service instance (ReminderService)
+    reminder_service: Optional[Any] = None
+
+    # Legal notice analysis
+    legal_notice_text: Optional[str] = None
+    legal_notice_summary: Optional[str] = None
+
+    # Rejection letter analysis
+    rejection_letter_text: Optional[str] = None
+    rejection_analysis_result: Optional[str] = None
     
     # Policy information
     policy_metadata: Dict[str, Any] = field(default_factory=dict)

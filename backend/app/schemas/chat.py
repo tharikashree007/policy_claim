@@ -59,11 +59,19 @@ class DeleteSessionResponse(BaseModel):
 
 # ── Upload ────────────────────────────────────────────────────────────────────
 
+class PolicyMetadata(BaseModel):
+    policy_name: str | None = None
+    insurer: str | None = None
+    policy_type: str | None = None
+    policy_number: str | None = None
+
+
 class UploadResponse(BaseModel):
     success: bool
     message: str
     filename: str
     chunks_stored: int | None = None
+    metadata: PolicyMetadata | None = None
 
 
 # ── Config ────────────────────────────────────────────────────────────────────

@@ -2,7 +2,6 @@ import logging
 import uuid
 from datetime import datetime
 from typing import Optional
-from langchain_core.messages import SystemMessage, HumanMessage
 
 from rag.rag_pipeline import RAGPipeline
 from rag.embedder import Embedder
@@ -48,6 +47,13 @@ class OrchestratorAgent:
         "document_verification",
         "risk_assessment",
         "multi_step_claim",
+        # New intents
+        "policy_tracking",
+        "claim_tracking",
+        "rejection_analysis",
+        "legal_notice",
+        "reminder_query",
+        "language_preference",
     }
 
     # Safe fallback when classification fails
@@ -57,7 +63,12 @@ class OrchestratorAgent:
         "- Policy terms and what they mean\n"
         "- What your policy covers or excludes\n"
         "- Whether your incident qualifies for a claim\n"
-        "- How to file a claim step by step"
+        "- How to file a claim step by step\n"
+        "- Your policy number, expiry date, premium\n"
+        "- Claim status and pending documents\n"
+        "- Rejection letter analysis\n"
+        "- Court or legal notice summaries\n"
+        "- Upcoming deadlines and reminders"
     )
 
     def __init__(
@@ -71,6 +82,11 @@ class OrchestratorAgent:
         claim_guidance_agent,
         document_verification_agent=None,
         risk_assessment_agent=None,
+        policy_tracker_agent=None,
+        claim_tracking_agent=None,
+        rejection_analysis_agent=None,
+        legal_notice_agent=None,
+        reminder_agent=None,
         memory_manager: Optional[MemoryManager] = None,
         communication_bus: Optional[CommunicationBus] = None,
         state_manager: Optional[StateManager] = None,
@@ -104,11 +120,21 @@ class OrchestratorAgent:
             "claim_guidance": claim_guidance_agent,
         }
 
-        # Add new agents if provided
+        # Add optional agents if provided
         if document_verification_agent:
             self._agent_map["document_verification"] = document_verification_agent
         if risk_assessment_agent:
             self._agent_map["risk_assessment"] = risk_assessment_agent
+        if policy_tracker_agent:
+            self._agent_map["policy_tracking"] = policy_tracker_agent
+        if claim_tracking_agent:
+            self._agent_map["claim_tracking"] = claim_tracking_agent
+        if rejection_analysis_agent:
+            self._agent_map["rejection_analysis"] = rejection_analysis_agent
+        if legal_notice_agent:
+            self._agent_map["legal_notice"] = legal_notice_agent
+        if reminder_agent:
+            self._agent_map["reminder_query"] = reminder_agent
 
         # Register agents with communication bus
         self._register_agents_for_communication()
@@ -216,12 +242,21 @@ class OrchestratorAgent:
         # Update shared state with retrieved clauses
         shared_state.set_retrieved_clauses(chunk_texts, query)
 
-        # Step 3: Analyze intent and determine execution plan
+        # Step 3: Detect language preference from query (only override if user explicitly asks)
+        language = self._detect_language_preference(query, conversation_state, language)
+        shared_state.language = language
+
+        # Step 4: Analyze intent and determine execution plan
         category = self._classify(query, chunk_texts)
         conversation_state.update_intent(category)
         shared_state.set_intent(category)
 
-        # Step 4: Handle unclassifiable queries
+        # Handle language_preference intent directly
+        if category == "language_preference":
+            response = self._handle_language_preference(query, conversation_state, shared_state, language)
+            return response, retrieved_chunks, session_id
+
+        # Step 5: Handle unclassifiable queries
         if category not in self.VALID_CATEGORIES:
             clarification = self._CLARIFICATION_MESSAGE if language == "en" else (
                 "உங்கள் கேள்வியை புரிந்துகொள்ள முடியவில்லை. "
@@ -235,10 +270,10 @@ class OrchestratorAgent:
             conversation_state.add_message("agent", clarification, "orchestrator")
             return clarification, retrieved_chunks, session_id
 
-        # Step 5: Determine optimal execution plan (intelligent workflow)
+        # Step 6: Determine optimal execution plan (intelligent workflow)
         execution_plan = self._determine_execution_plan(category, shared_state, query)
 
-        # Step 6: Execute agent chain
+        # Step 7: Execute agent chain
         responses = []
         for agent_category in execution_plan:
             agent = self._agent_map[agent_category]
@@ -275,76 +310,93 @@ class OrchestratorAgent:
                 shared_state.set_workflow_step(f"error_{agent_category}")
                 return error_message, retrieved_chunks, session_id
 
-        # Step 7: Format and return final response
+        # Step 8: Format and return final response
         final_response = self._format_multi_agent_response(responses, category)
         return final_response, retrieved_chunks, session_id
 
+    def _detect_language_preference(self, query: str, conversation_state, language: str) -> str:
+        """Detect if the user is requesting a language change in query, otherwise use requested language."""
+        q = query.lower()
+        # Only override the requested language if the user EXPLICITLY asks to switch
+        if any(kw in q for kw in ("பதில் தமிழில்", "தமிழில் பதில்", "தமிழில் சொல்")):
+            lang = "ta"
+        elif any(kw in q for kw in ("answer in english", "reply in english", "respond in english")):
+            lang = "en"
+        else:
+            # Always honour the language sent by the frontend (user's selected language)
+            lang = language if language in ("en", "ta") else (getattr(conversation_state, "preferred_language", "en") if conversation_state else "en")
+
+        if conversation_state:
+            conversation_state.preferred_language = lang
+        return lang
+
+    def _handle_language_preference(self, query: str, conversation_state, shared_state, language: str) -> str:
+        """Acknowledge a language preference change."""
+        if language == "ta":
+            response = "சரி! இனி நான் தமிழில் பதில் அளிப்பேன். உங்கள் கேள்வியை கேளுங்கள்."
+        else:
+            response = "Sure! I will now respond in English. Please ask your question."
+        if conversation_state:
+            conversation_state.add_message("user", query)
+            conversation_state.add_message("agent", response, "orchestrator")
+        return response
+
     def _classify(self, query: str, chunks: list) -> str:
         """
-        Classify the query into one of 7 intent categories.
-
-        Expanded from 4 to 7 categories to support precise agent routing.
-        The LLM is given strict definitions and examples to avoid
-        over-classifying simple questions as multi_step_claim.
-
-        Args:
-            query:  the user's question
-            chunks: retrieved policy chunks (not used in prompt but available)
-
-        Returns:
-            str: one of the 7 valid category strings, always
+        Fast keyword-based classification — no LLM call needed.
+        Falls back to 'policy_explanation' for anything unrecognised.
         """
-        classification_prompt = [
-            SystemMessage(content=(
-                "You are a query classifier for an insurance assistant. "
-                "Classify the user's question into EXACTLY ONE of these categories:\n"
-                "policy_explanation\n"
-                "coverage_analysis\n"
-                "claim_eligibility\n"
-                "document_verification\n"
-                "risk_assessment\n"
-                "claim_guidance\n"
-                "multi_step_claim\n\n"
-                "Definitions:\n"
-                "- policy_explanation: user wants to understand what a policy term or clause means\n"
-                "- coverage_analysis: user asks what is covered or excluded under the policy\n"
-                "- claim_eligibility: user describes an incident and asks if it qualifies for a claim\n"
-                "- document_verification: user explicitly asks about required or uploaded documents\n"
-                "- risk_assessment: user explicitly asks about claim risk or processing risk\n"
-                "- claim_guidance: user asks how to file or submit a claim (procedural steps)\n"
-                "- multi_step_claim: user wants to file a complete claim end-to-end, "
-                "explicitly asking for the full process including documents, risk, and guidance\n\n"
-                "CRITICAL RULES:\n"
-                "- A question about whether an incident is covered = claim_eligibility\n"
-                "- A question about what the policy covers in general = coverage_analysis\n"
-                "- Do NOT classify as multi_step_claim unless the user explicitly asks "
-                "for the full claim filing process\n"
-                "- Do NOT classify as document_verification or risk_assessment unless "
-                "the user explicitly mentions documents or risk\n\n"
-                "Respond with ONLY the category name. No other text. No punctuation."
-            )),
-            HumanMessage(content=query),
-        ]
+        q = query.lower()
 
-        try:
-            raw_result = self.llm.invoke(classification_prompt)
-            category = raw_result.strip().lower()
+        # Language preference
+        if any(k in q for k in ("tamil", "தமிழ்", "english", "language", "மொழி")):
+            if any(k in q for k in ("respond", "reply", "answer", "பதில்", "சொல்")):
+                return "language_preference"
 
-            if category in self.VALID_CATEGORIES:
-                return category
+        # Rejection / appeal
+        if any(k in q for k in ("reject", "denied", "denial", "appeal", "நிராகரி")):
+            return "rejection_analysis"
 
-            # LLM returned something unexpected — log and use safe fallback
-            logger.warning(
-                "Orchestrator: unrecognised classification '%s' for query '%s'. "
-                "Falling back to 'policy_explanation'.",
-                category,
-                query[:50],
-            )
-            return "policy_explanation"
+        # Legal notice
+        if any(k in q for k in ("legal", "court", "arbitration", "notice", "lawsuit", "சட்ட", "நீதிமன்றம்")):
+            return "legal_notice"
 
-        except Exception as e:
-            logger.error("Classification failed: %s: %s", type(e).__name__, str(e))
-            return "policy_explanation"
+        # Claim tracking
+        if any(k in q for k in ("claim status", "my claim", "claim progress", "கோரல் நிலை", "என் கோரல்")):
+            return "claim_tracking"
+
+        # Reminders / deadlines
+        if any(k in q for k in ("reminder", "deadline", "due date", "expir", "renew", "நினைவூட்டல்", "காலக்கெடு")):
+            return "reminder_query"
+
+        # Policy tracking (metadata)
+        if any(k in q for k in ("policy number", "premium", "insurer", "expiry date", "start date", "nominee",
+                                 "பாலிசி எண்", "பிரீமியம்", "காலாவதி")):
+            return "policy_tracking"
+
+        # Claim eligibility
+        if any(k in q for k in ("eligible", "qualify", "covered for", "can i claim", "தகுதி", "கோரல் செய்யலாமா")):
+            return "claim_eligibility"
+
+        # Claim guidance / how to file
+        if any(k in q for k in ("how to file", "how to claim", "steps", "process", "submit claim",
+                                 "எப்படி தாக்கல்", "கோரல் செய்வது எப்படி")):
+            return "claim_guidance"
+
+        # Document verification
+        if any(k in q for k in ("document", "required doc", "what doc", "ஆவணம்", "என்ன ஆவணம்")):
+            return "document_verification"
+
+        # Coverage / exclusions
+        if any(k in q for k in ("cover", "exclud", "not covered", "benefit", "கவரேஜ்", "விலக்கு", "நன்மை")):
+            return "coverage_analysis"
+
+        # Risk
+        if any(k in q for k in ("risk", "ஆபத்து")):
+            return "risk_assessment"
+
+        # Default: explain the policy term/clause
+        return "policy_explanation"
 
     def _determine_execution_plan(self, category: str, shared_state: SharedState, query: str) -> list:
         """
@@ -379,19 +431,16 @@ class OrchestratorAgent:
         ROUTING_TABLE = {
             "policy_explanation":    ["policy_explanation"],
             "coverage_analysis":     ["coverage_analysis"],
-            # claim_eligibility needs coverage context first
-            "claim_eligibility":     ["coverage_analysis", "claim_eligibility"],
+            "claim_eligibility":     ["claim_eligibility"],
             "document_verification": ["document_verification"],
             "risk_assessment":       ["risk_assessment"],
             "claim_guidance":        ["claim_guidance"],
-            # Full pipeline only when user explicitly requests end-to-end claim
-            "multi_step_claim":      [
-                "coverage_analysis",
-                "claim_eligibility",
-                "document_verification",
-                "risk_assessment",
-                "claim_guidance",
-            ],
+            "multi_step_claim":      ["coverage_analysis", "claim_eligibility", "claim_guidance"],
+            "policy_tracking":       ["policy_tracking"],
+            "claim_tracking":        ["claim_tracking"],
+            "rejection_analysis":    ["rejection_analysis"],
+            "legal_notice":          ["legal_notice"],
+            "reminder_query":        ["reminder_query"],
         }
 
         plan = ROUTING_TABLE.get(category, [category])
@@ -469,5 +518,15 @@ class OrchestratorAgent:
                     formatted_parts.append(f"\n\n[Document Verification]\n{response}")
                 elif agent_category == "risk_assessment":
                     formatted_parts.append(f"\n\n[Risk Assessment]\n{response}")
+                elif agent_category == "rejection_analysis":
+                    formatted_parts.append(f"\n\n[Rejection Analysis]\n{response}")
+                elif agent_category == "legal_notice":
+                    formatted_parts.append(f"\n\n[Legal Notice Summary]\n{response}")
+                elif agent_category == "policy_tracking":
+                    formatted_parts.append(f"\n\n[Policy Information]\n{response}")
+                elif agent_category == "claim_tracking":
+                    formatted_parts.append(f"\n\n[Claim Status]\n{response}")
+                elif agent_category == "reminder_query":
+                    formatted_parts.append(f"\n\n[Reminders]\n{response}")
         
         return "\n".join(formatted_parts)

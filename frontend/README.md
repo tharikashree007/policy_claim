@@ -1,8 +1,27 @@
 # PolicyLens AI — Frontend
 
-React + Vite + Tailwind CSS frontend for the PolicyLens AI backend.
+A production-quality React + TypeScript frontend for the PolicyLens AI backend.
 
-## Quick Start
+## Tech Stack
+
+- **React 19** + **TypeScript**
+- **Vite** (build tool)
+- **Tailwind CSS** + **shadcn/ui** design system
+- **React Router v7** (routing)
+- **TanStack Query v5** (server state)
+- **Axios** (API client)
+- **Framer Motion** (animations)
+- **Recharts** (data visualizations)
+- **react-dropzone** (file uploads)
+- **react-markdown** (markdown rendering)
+
+## Getting Started
+
+### Prerequisites
+- Node.js 18+
+- Backend running at `http://localhost:8000`
+
+### Installation
 
 ```bash
 cd frontend
@@ -10,53 +29,61 @@ npm install
 npm run dev
 ```
 
-App runs at **http://localhost:5173**  
-The Vite dev server proxies all `/api`, `/auth`, and `/health` calls to `http://localhost:8000` automatically — no CORS issues.
+Open [http://localhost:5173](http://localhost:5173)
 
-## Features
+### Environment Variables
 
-| Page | Route | Description |
-|------|-------|-------------|
-| Login | `/login` | JWT authentication |
-| Register | `/register` | Create new account |
-| Chat | `/chat` | Multi-session AI chat with source chunk viewer |
-| Upload | `/upload` | Drag-and-drop PDF upload + ingestion |
-| Config | `/config` | Read-only AI model configuration + health status |
+Create `.env` (already provided):
+```
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+## Pages
+
+| Route | Description |
+|-------|-------------|
+| `/` | Landing page |
+| `/login` | Sign in |
+| `/register` | Create account |
+| `/dashboard` | Main dashboard with charts |
+| `/chat` | AI chat assistant |
+| `/upload` | Policy PDF upload |
+| `/policies` | Policy details |
+| `/claims` | Claims tracker |
+| `/claim-guidance` | Step-by-step claim guide |
+| `/rejection-analyzer` | AI rejection letter analysis |
+| `/legal` | Court notice analyzer |
+| `/reminders` | Deadline reminders |
+| `/settings` | User settings |
 
 ## Project Structure
 
 ```
 src/
-├── api/
-│   ├── client.js        ← Axios instance with JWT interceptors
-│   ├── auth.js          ← Auth API calls
-│   └── chat.js          ← Chat, session, upload, config calls
-├── components/
-│   ├── Alert.jsx        ← Success/error banner
-│   ├── ChunkAccordion.jsx ← Collapsible policy source chunks
-│   ├── ChatMessage.jsx  ← Chat bubble with Markdown rendering
-│   ├── Navbar.jsx       ← Top navigation
-│   ├── ProtectedRoute.jsx ← Auth guard
-│   ├── SessionSidebar.jsx ← Session list + new/delete
-│   └── Spinner.jsx      ← Loading spinner
-├── context/
-│   └── AuthContext.jsx  ← JWT auth state (persisted to localStorage)
-├── pages/
-│   ├── LoginPage.jsx
-│   ├── RegisterPage.jsx
-│   ├── ChatPage.jsx     ← Main chat interface
-│   ├── UploadPage.jsx   ← PDF upload
-│   └── ConfigPage.jsx   ← AI config + health
-├── App.jsx              ← Router + auth wrapper
-├── main.jsx
-└── index.css            ← Tailwind base
+  components/
+    ui/          # shadcn-compatible base components
+    shared/      # Reusable: Toast, Spinner, Skeleton, etc.
+  contexts/      # React contexts: Auth, Theme, Chat
+  hooks/         # useToast, useLocalStorage
+  layouts/       # AppLayout, Sidebar, Topbar
+  pages/         # All page components
+  routes/        # ProtectedRoute, PublicRoute
+  services/      # API service layer
+  types/         # TypeScript types
+  utils/         # cn(), format helpers
 ```
 
-## Production Build
+## API Integration
+
+All backend endpoints are mapped in `src/services/`:
+- `auth.ts` — register, login, logout, me
+- `chat.ts` — sendMessage, newSession, getSession, deleteSession
+- `policy.ts` — uploadPDF, getConfig, getHealth
+
+## Build
 
 ```bash
 npm run build
-# Outputs to frontend/dist/
 ```
 
-To serve the built frontend from FastAPI, copy `dist/` to the backend's static files directory.
+Output in `dist/`.

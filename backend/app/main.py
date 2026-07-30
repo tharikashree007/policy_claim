@@ -19,12 +19,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, chat, health, sessions, upload, config_endpoint
+from app.api import auth, chat, health, policies, sessions, upload, config_endpoint, tts, claims
 from app.core.config import get_settings
 from app.core.startup import initialise_ai_system
 from app.middleware.error_middleware import ErrorMiddleware
 from app.middleware.logging_middleware import LoggingMiddleware
 from app.models.database import Base, engine
+from app.models import Policy  # noqa: F401 — ensures table is created
 
 # ── Logging configuration ─────────────────────────────────────────────────────
 logging.basicConfig(
@@ -43,13 +44,31 @@ async def lifespan(app: FastAPI):
     logger.info("Creating database tables …")
     Base.metadata.create_all(bind=engine)
 
+    # ── Migrate: add analysis columns if missing ──────────────
+    try:
+        from sqlalchemy import text
+        with engine.connect() as conn:
+            existing = [row[1] for row in conn.execute(text("PRAGMA table_info(policies)"))]
+            for col, col_type in [
+                ("summary",           "TEXT"),
+                ("key_benefits",      "TEXT"),
+                ("exclusions",        "TEXT"),
+                ("important_clauses", "TEXT"),
+            ]:
+                if col not in existing:
+                    conn.execute(text(f"ALTER TABLE policies ADD COLUMN {col} {col_type}"))
+                    logger.info("Migrated: added column '%s' to policies.", col)
+            conn.commit()
+    except Exception as mig_exc:
+        logger.warning("Migration step failed (non-fatal): %s", mig_exc)
+
     logger.info("Initialising AI system …")
     initialise_ai_system()
 
     yield
 
     # ── Shutdown ──────────────────────────────────────────────
-    logger.info("Shutting down PolicyLens AI backend.")
+    logger.info("Shutting down PolicyGuard AI backend.")
 
 
 # ── FastAPI app ───────────────────────────────────────────────────────────────
@@ -58,7 +77,7 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Production-ready REST API for the PolicyLens AI multi-agent system.\n\n"
+        "Production-ready REST API for PolicyGuard AI multi-agent system.\n\n"
         "## Authentication\n"
         "All `/api/*` endpoints require a Bearer JWT token obtained from `POST /auth/login`.\n\n"
         "## Workflow\n"
@@ -105,5 +124,8 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(upload.router)
+app.include_router(policies.router)
 app.include_router(sessions.router)
 app.include_router(config_endpoint.router)
+app.include_router(tts.router)
+app.include_router(claims.router)

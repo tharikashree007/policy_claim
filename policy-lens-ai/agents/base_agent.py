@@ -122,9 +122,9 @@ class BaseAgent(ABC):
             if language == "en"
             else
             "You are an expert insurance assistant helping Tamil-speaking users. "
-            "Always answer in natural conversational Tamil. "
-            "Use simple Tamil. Do not mix unnecessary English. "
-            "If insurance terms must remain in English, explain them in Tamil."
+            "Generate the ENTIRE explanation, analysis, summary, and guidance in natural, clear Tamil. "
+            "CRITICAL RULE: DO NOT translate original policy clauses, policy names, section numbers, or quoted policy text. "
+            "Keep original policy clause text and quotes unchanged in their original English form, while rendering all AI explanations, summaries, and guidance entirely in Tamil."
         )
         persona = en_persona if language == "en" else ta_persona
         return f"{lang_instruction}\n\n{persona}"

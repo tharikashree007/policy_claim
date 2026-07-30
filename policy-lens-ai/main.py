@@ -50,6 +50,11 @@ def build_system():
     from agents.document_verification import DocumentVerificationAgent
     from agents.risk_assessment import RiskAssessmentAgent
     from agents.orchestrator import OrchestratorAgent
+    from agents.policy_tracker import PolicyTrackerAgent
+    from agents.claim_tracking import ClaimTrackingAgent
+    from agents.rejection_analysis import ClaimRejectionAnalysisAgent
+    from agents.legal_notice import LegalNoticeAgent
+    from agents.reminder_agent import ReminderAgent
     from memory.memory_manager import MemoryManager
     from communication.communication_bus import CommunicationBus
     from state.state_manager import StateManager
@@ -79,6 +84,11 @@ def build_system():
     cg_agent = ClaimGuidanceAgent(llm_client=llm_client)
     dv_agent = DocumentVerificationAgent(llm_client=llm_client)
     ra_agent = RiskAssessmentAgent(llm_client=llm_client)
+    pt_agent = PolicyTrackerAgent(llm_client=llm_client)
+    ct_agent = ClaimTrackingAgent(llm_client=llm_client)
+    rj_agent = ClaimRejectionAnalysisAgent(llm_client=llm_client)
+    ln_agent = LegalNoticeAgent(llm_client=llm_client)
+    rm_agent = ReminderAgent(llm_client=llm_client)
 
     # Step 5: Wire everything into the Orchestrator
     orchestrator = OrchestratorAgent(
@@ -91,6 +101,11 @@ def build_system():
         claim_guidance_agent=cg_agent,
         document_verification_agent=dv_agent,
         risk_assessment_agent=ra_agent,
+        policy_tracker_agent=pt_agent,
+        claim_tracking_agent=ct_agent,
+        rejection_analysis_agent=rj_agent,
+        legal_notice_agent=ln_agent,
+        reminder_agent=rm_agent,
         memory_manager=memory_manager,
         communication_bus=communication_bus,
         state_manager=state_manager,
@@ -143,6 +158,22 @@ def run_ingest(pdf_path: str):
         print(f"\n Ingestion complete. {len(chunks)} chunks stored.")
         print(f"   ChromaDB path: {config['chromadb_path']}")
         print(f"   Collection:    {config['chroma_collection_name']}")
+
+        # Step 4 (bonus): Extract policy metadata and store in a temp state
+        try:
+            from agents.policy_tracker import PolicyTrackerAgent
+            from llm.llm_client import LLMClient
+            full_text = "\n\n".join(p.strip() for p in pages if p.strip())
+            pt_agent = PolicyTrackerAgent(llm_client=LLMClient())
+            meta = pt_agent.extract_metadata(full_text)
+            if not meta.is_empty():
+                print("\n Policy metadata extracted:")
+                for k, v in meta.to_dict().items():
+                    if v:
+                        print(f"   {k}: {v}")
+        except Exception as e:
+            logger.warning("Metadata extraction skipped: %s", e)
+
         print("\nYou can now run queries:")
         print('  python main.py query "What does third party liability mean?"')
 

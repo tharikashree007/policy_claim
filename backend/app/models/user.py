@@ -23,3 +23,9 @@ class User(Base):
 
     # One user → many chat sessions
     sessions = relationship("ChatSession", back_populates="user", cascade="all, delete-orphan")
+
+    # One user → many policies
+    policies = relationship("Policy", back_populates="user", cascade="all, delete-orphan")
+
+    # One user → many claims
+    claims = relationship("Claim", back_populates="user", cascade="all, delete-orphan")

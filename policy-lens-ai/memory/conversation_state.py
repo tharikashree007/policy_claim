@@ -51,6 +51,14 @@ class ConversationState:
     
     # RAG context
     last_retrieved_chunks: List[str] = field(default_factory=list)
+
+    # Extended memory for new features
+    preferred_language: str = "en"
+    current_claim_id: Optional[str] = None
+    legal_notice_path: Optional[str] = None
+    rejection_letter_path: Optional[str] = None
+    policy_metadata_loaded: bool = False
+    reminder_ids: List[str] = field(default_factory=list)
     
     # Metadata
     query_count: int = 0
